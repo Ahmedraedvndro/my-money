@@ -9,7 +9,9 @@
     "emulators": "npx -y firebase-tools@15 emulators:start",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test:rules": "npx -y firebase-tools@15 emulators:exec --only firestore \"node --test tests/rules.test.js\""
+    "test:rules": "npx -y firebase-tools@15 emulators:exec --only firestore \"node --test tests/rules.test.js\"",
+    "deploy": "npm run build && npx -y firebase-tools@15 deploy --only hosting,firestore:rules",
+    "firebase:login": "npx -y firebase-tools@15 login"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",

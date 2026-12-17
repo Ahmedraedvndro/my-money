@@ -30,6 +30,14 @@ npm run test:rules
 ```
 Needs Java 21 or newer.
 
+## Publish (put the app online)
+```
+npm run firebase:login   # once per computer: sign in to Firebase
+npm run deploy           # build, then publish the app and the security rules
+```
+The app is at https://my-money09.firebaseapp.com (also https://my-money09.web.app).
+Share the firebaseapp.com address: it is the same address Google sign-in uses, which keeps sign-in reliable in the installed app on iPhone.
+
 ## Layout
 - `index.html`: page markup
 - `src/style.css`: all styles

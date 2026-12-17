@@ -1,6 +1,6 @@
 // Sign-in screen: Google, email + password, create account, forgot password.
 import {
-  onAuthStateChanged, signInWithPopup, signInWithRedirect, GoogleAuthProvider,
+  onAuthStateChanged, signInWithPopup, signInWithRedirect, getRedirectResult, GoogleAuthProvider,
   signInWithEmailAndPassword, createUserWithEmailAndPassword, updateProfile,
   sendPasswordResetEmail, signOut,
 } from 'firebase/auth';
@@ -50,6 +50,9 @@ async function google() {
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: 'select_account' });
   busy(true);
+  // In the installed app (home-screen icon) pop-up windows are unreliable,
+  // especially on iPhone, so go to Google's page and come back instead.
+  if (installed()) return signInWithRedirect(auth, provider);
   try {
     await signInWithPopup(auth, provider);
   } catch (e) {
@@ -65,6 +68,7 @@ async function google() {
 }
 
 let onUser = () => {};
+const installed = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 
 async function submit(e) {
   e.preventDefault();
@@ -109,6 +113,8 @@ export function initAuth({ onIn, onOut }) {
   $('#authForgot').addEventListener('click', () => setMode('reset'));
   $('#authSwitch').addEventListener('click', () => setMode(mode === 'in' ? 'up' : 'in'));
   $('#signOut').addEventListener('click', () => signOut(auth));
+  // Coming back from Google's page: show a message if that sign-in failed.
+  getRedirectResult(auth).catch(e => msg(errText(e)));
 
   onAuthStateChanged(auth, user => {
     document.body.dataset.auth = user ? 'in' : 'out';
