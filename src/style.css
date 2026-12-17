@@ -110,3 +110,13 @@ button.link{background:none;border:0;color:var(--gd);font-weight:600;padding:8px
 .who{display:flex;align-items:center;gap:8px;min-width:0}
 #who{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:45vw}
 #signOut{min-height:34px;padding:4px 12px;font-size:13px;border-radius:10px;background:rgb(255 255 255 / .15);border-color:rgb(255 255 255 / .45);color:#fff}
+
+/* ---------- install banner ---------- */
+.inst{background:var(--mist);border-bottom:1.5px solid var(--line);padding:12px 0}
+.inst p{margin:0 0 10px;font-size:15px}
+.instb{display:flex;gap:8px;flex-wrap:wrap}
+.instb button{min-height:40px;font-size:14px}
+.instgo{background:var(--g);border-color:var(--g);color:#fff}
+
+/* installed app on iPhone: header runs under the status bar */
+header{padding-top:calc(26px + env(safe-area-inset-top))}

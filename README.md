@@ -17,6 +17,13 @@ npm run dev:test
 ```
 Starts the Firebase emulators and the app. Open the "Local" address Vite prints, and see the fake accounts at http://localhost:4000. Needs Java 21 or newer installed. The first run downloads the Firebase command-line tool (it is not part of `npm install`, to keep that small).
 
+### Try the built app (with offline support)
+```
+npm run build
+npm run preview
+```
+The offline script only runs in the built app, not in `npm run dev`.
+
 ### Test the security rules
 ```
 npm run test:rules

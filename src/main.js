@@ -1,11 +1,12 @@
-import '@fontsource/inter/400.css';
-import '@fontsource/inter/500.css';
-import '@fontsource/inter/600.css';
-import '@fontsource/space-grotesk/500.css';
-import '@fontsource/space-grotesk/700.css';
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/space-grotesk/latin-500.css';
+import '@fontsource/space-grotesk/latin-700.css';
 import './style.css';
 import { firestoreStore } from './store/firestore.js';
 import { initAuth, displayName } from './auth.js';
+import { initInstall } from './install.js';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -253,6 +254,7 @@ function start(s){
   ['cats','tx','bills'].forEach(c=>store.sub(c,o=>{S[c]=o;loaded[c]=true;if(loaded.cats&&loaded.tx&&loaded.bills){clearTimeout(slow);if($('#noteT').textContent==='Still loading your data…')note('')}render()}));
 }
 let started=false;
+initInstall();
 initAuth({
   onIn(user){
     $('#who').textContent=displayName(user);

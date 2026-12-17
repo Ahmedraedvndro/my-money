@@ -26,6 +26,13 @@ export const T = {
   resetSent: 'If that email has an account, a link to reset the password is on its way. Check your inbox and spam folder.',
   working: 'One moment…',
 
+  // install banner
+  installBtn: 'Install',
+  installLater: 'Not now',
+  installAndroid: '<b>Install My Money</b> on your phone. It opens like a normal app and works offline.',
+  installIOS: '<b>Install My Money:</b> tap the Share button <span aria-hidden="true">⬆︎</span> at the bottom of Safari, then <b>Add to Home Screen</b>.',
+  installMenu: '<b>Install My Money:</b> open this page in Chrome, tap the menu <span aria-hidden="true">⋮</span>, then <b>Install app</b> or <b>Add to Home screen</b>.',
+
   // sign-in errors
   errors: {
     'auth/invalid-email': 'That email address doesn’t look right.',
