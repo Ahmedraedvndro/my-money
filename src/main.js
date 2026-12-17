@@ -7,6 +7,8 @@ import './style.css';
 import { firestoreStore } from './store/firestore.js';
 import { initAuth, displayName } from './auth.js';
 import { initInstall } from './install.js';
+import { T } from './strings.js';
+import { COLORS, EMOJIS, STARTER, catIcon, catColor, guessIcon } from './look.js';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -18,7 +20,7 @@ const num=v=>{const n=parseFloat(String(v??'').replace(/[, ]/g,''));return isFin
 const r2=n=>Math.round(n*100)/100;
 const fmt=n=>r2(n).toLocaleString('en-US',{maximumFractionDigits:2})+' EGP';
 const niceDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
-const STARTER=['Rent','Bills','Food','Transport','Savings','Fun'];
+const fmtN=n=>r2(n).toLocaleString('en-US',{maximumFractionDigits:2});
 
 const S={cats:{},tx:{},bills:{}};
 const loaded={cats:false,tx:false,bills:false};
@@ -33,6 +35,9 @@ function note(t){$('#noteT').textContent=t;$('#note').style.display=t?'block':'n
 /* ---------- derived ---------- */
 const catIds=()=>Object.keys(S.cats).sort((a,b)=>(S.cats[a].order||0)-(S.cats[b].order||0));
 const catName=id=>S.cats[id]?.name||'Removed category';
+const ico=id=>S.cats[id]?catIcon(S.cats[id]):'❔';
+const colOf=id=>catColor(S.cats[id],Math.max(0,catIds().indexOf(id)));
+const tint=id=>S.cats[id]?`--tint:var(--t-${colOf(id)})`:'';
 function calc(){
   const bal={},spent={},m=thisMonth();let spentM=0,incM=0;
   catIds().forEach(k=>{bal[k]=0;spent[k]=0});
@@ -60,29 +65,29 @@ function render(){
   if(!ready){$('#catList').innerHTML='<p class="hint">Loading your money…</p>';$('#homeActs').style.display='none'}
   else if(!ids.length){
     $('#homeActs').style.display='none';
-    $('#catList').innerHTML=`<div class="empty"><p><b>Make your own categories.</b> Name them however you like (for example Dorus, School, Car, Gym). Each one holds money for one purpose, and payments come out of it.</p><div class="acts" style="margin:0"><button id="ownB" style="background:var(--g);border-color:var(--g);color:#fff">Create my categories</button><button id="seedB">Start with a basic set</button></div><p class="hint" style="margin-top:12px">Basic set: ${STARTER.join(', ')}. You can rename or remove any of them.</p></div>`;
+    $('#catList').innerHTML=`<div class="empty"><div class="emrow" aria-hidden="true">${STARTER.map(c=>`<span style="--tint:var(--t-${c.color})">${c.icon}</span>`).join('')}</div><p><b>Make your own categories.</b> Name them however you like (for example Dorus, School, Car, Gym). Each one holds money for one purpose, and payments come out of it.</p><div class="acts" style="margin:0"><button id="ownB" class="dark">Create my categories</button><button id="seedB">Start with a basic set</button></div><p class="hint" style="margin-top:12px">Basic set: ${STARTER.map(c=>c.name).join(', ')}. You can rename or remove any of them.</p></div>`;
   }else{
     $('#homeActs').style.display='flex';
     $('#catList').innerHTML=ids.map(k=>{
       const b=bal[k],s=spent[k]||0,tot=s+Math.max(b,0),pct=b<0?100:tot?Math.round(s/tot*100):0;
-      return `<button class="cat${b<0?' neg':''}" data-pay="${esc(k)}"><h3>${esc(S.cats[k].name)}</h3><span class="fig">${esc(fmt(b))}</span><span class="sub">${b<0?'Overspent':'Left'}</span><span class="sub" style="text-align:end">Spent ${esc(fmt(s))} this month</span><span class="bar"><i style="width:${pct}%"></i></span></button>`;
+      return `<button class="env${b<0?' neg':''}" data-pay="${esc(k)}" style="${tint(k)}" aria-label="${esc(S.cats[k].name)}: ${esc(fmt(b))} ${b<0?'overspent':'left'}"><span class="em" aria-hidden="true">${ico(k)}</span><b>${esc(S.cats[k].name)}</b><span class="v">${esc(fmtN(b))}<small> EGP</small></span><span class="bar"><i style="width:${pct}%"></i></span><small>${b<0?'Overspent · ':''}${esc(fmtN(s))} spent this month</small></button>`;
     }).join('');
   }
 
   // chips & selects when categories change
-  const sig=ids.map(k=>k+':'+S.cats[k].name).join('|');
-  const opts=ids.map(k=>`<option value="${esc(k)}">${esc(S.cats[k].name)}</option>`).join('');
+  const sig=ids.map(k=>[k,S.cats[k].name,ico(k),colOf(k)].join(':')).join('|')+'#'+pickOpen;
+  const opts=ids.map(k=>`<option value="${esc(k)}">${ico(k)} ${esc(S.cats[k].name)}</option>`).join('');
   if(sig!==catSig){
     catSig=sig;
     ['#mvFrom','#mvTo','#billCat'].forEach(s=>{const el=$(s),v=el.value;el.innerHTML=opts;if(S.cats[v])el.value=v});
     const f=$('#fCat'),fv=f.value;f.innerHTML='<option value="">All categories</option>'+opts;if(S.cats[fv])f.value=fv;
     const vals={};document.querySelectorAll('#allocList input').forEach(i=>vals[i.dataset.k]=i.value);
-    $('#allocList').innerHTML=ids.length?ids.map(k=>`<label class="arow"><span>${esc(S.cats[k].name)}<small id="ab-${esc(k)}"></small></span><input inputmode="decimal" placeholder="0" data-k="${esc(k)}" value="${esc(vals[k]||'')}" autocomplete="off"></label>`).join(''):'<p class="hint">Make categories on Home first.</p>';
+    $('#allocList').innerHTML=ids.length?ids.map(k=>`<label class="arow"><span class="em sm" style="${tint(k)}" aria-hidden="true">${ico(k)}</span><span>${esc(S.cats[k].name)}<small id="ab-${esc(k)}"></small></span><input inputmode="decimal" placeholder="0" data-k="${esc(k)}" value="${esc(vals[k]||'')}" autocomplete="off"></label>`).join(''):'<p class="hint">Make categories on Home first.</p>';
     renderCatEdit();
   }
   ids.forEach(k=>{const e=document.getElementById('ab-'+k);if(e)e.textContent='Now '+fmt(bal[k])});
   const cur=document.querySelector('input[name=pc]:checked')?.value||pre;
-  $('#payCats').innerHTML=ids.length?ids.map(k=>`<label class="chip"><input type="radio" name="pc" value="${esc(k)}"${k===cur?' checked':''}><span>${esc(S.cats[k].name)}<small>${esc(fmt(bal[k]))}</small></span></label>`).join(''):'<p class="hint">Make categories on Home first.</p>';
+  $('#payCats').innerHTML=ids.length?ids.map(k=>`<label class="chip" style="${tint(k)}"><input type="radio" name="pc" value="${esc(k)}"${k===cur?' checked':''}><span><i aria-hidden="true">${ico(k)}</i><span>${esc(S.cats[k].name)}<small>${esc(fmt(bal[k]))}</small></span></span></label>`).join(''):'<p class="hint">Make categories on Home first.</p>';
   payHint();remCalc();renderBills(bal);renderHistory();
   const used=usedCats();document.querySelectorAll('#catEdit [data-del]').forEach(b=>b.disabled=used.has(b.dataset.del));
 }
@@ -111,23 +116,23 @@ function renderBills(bal){
     const paid=billPaid(id);if(!paid){due+=b.amt;cnt++}
     const late=!paid&&b.day<d;
     const tag=paid?'<span class="tag">Paid this month</span>':late?`<span class="tag late">Overdue · day ${b.day}</span>`:`<span class="tag">Due day ${b.day}</span>`;
-    return `<div class="bill"><div><h3>${esc(b.name)}</h3><div class="sub">${esc(fmt(b.amt))} from ${esc(catName(b.cat))}</div><div style="margin-top:4px">${tag}</div></div><div class="btns">${paid?`<button data-unpay="${esc(paid[0])}">Undo</button>`:`<button data-paybill="${esc(id)}" style="background:var(--g);border-color:var(--g);color:#fff">Mark paid</button>`}<button data-delbill="${esc(id)}" aria-label="Delete ${esc(b.name)}">Delete</button></div></div>`;
+    return `<div class="bill"><span class="em sm" style="${tint(b.cat)}" aria-hidden="true">${ico(b.cat)}</span><div><h3>${esc(b.name)}</h3><div class="sub">${esc(fmt(b.amt))} from ${esc(catName(b.cat))}</div><div style="margin-top:4px">${tag}</div></div><div class="btns">${paid?`<button data-unpay="${esc(paid[0])}">Undo</button>`:`<button data-paybill="${esc(id)}" class="dark">Mark paid</button>`}<button data-delbill="${esc(id)}" aria-label="Delete ${esc(b.name)}">Delete</button></div></div>`;
   }).join(''):'<p class="hint">No bills yet. Add the ones you pay every month, like rent, internet or your phone.</p>';
   $('#billSum').textContent=list.length?(cnt?`${cnt} still to pay this month · ${fmt(due)}`:'All bills paid this month.'):'';
 }
 
-let openTx='';
+let openTx='',pickOpen='';
 function renderHistory(){
   const fc=$('#fCat').value,fm=$('#fMon').value||thisMonth();
   const rows=Object.entries(S.tx).filter(([,t])=>(t.date||'').startsWith(fm)&&(!fc||t.cat===fc||t.to===fc||(t.alloc&&t.alloc[fc]!=null))).sort((a,b)=>(b[1].date+b[1].ts).localeCompare(a[1].date+a[1].ts));
   let out=0,inn=0,html='',last='';
   for(const [id,t] of rows){
     if(t.date!==last){html+=`<div class="day">${esc(niceDate(t.date))}</div>`;last=t.date}
-    let title,sub,amt,cls;
-    if(t.kind==='pay'){out+=t.amt;title=t.note||'Payment';sub=catName(t.cat);amt='−'+fmt(t.amt);cls='out'}
-    else if(t.kind==='inc'){const a=fc?t.alloc[fc]:t.amt;inn+=a;title=t.note||'Income';sub=fc?`Part of ${fmt(t.amt)}`:Object.entries(t.alloc||{}).map(([k,v])=>catName(k)+' '+fmt(v)).join(' · ');amt='+'+fmt(a);cls='in'}
-    else{title=t.note||'Moved money';sub=catName(t.cat)+' → '+catName(t.to);amt=fmt(t.amt);cls='mv'}
-    html+=`<button class="tx" data-tx="${esc(id)}" aria-expanded="${openTx===id}"><span><b>${esc(title)}</b><div class="sub">${esc(sub)}</div></span><span class="amt ${cls}">${esc(amt)}</span>${openTx===id?`<span class="txdel"><span role="button" tabindex="0" class="delx" data-deltx="${esc(id)}" style="border:1.5px solid var(--red);color:var(--red);border-radius:10px;padding:8px 14px;font-weight:600">Delete this entry</span></span>`:''}</button>`;
+    let title,sub,amt,cls,em,st;
+    if(t.kind==='pay'){out+=t.amt;title=t.note||'Payment';sub=catName(t.cat);amt='−'+fmt(t.amt);cls='out';em=ico(t.cat);st=tint(t.cat)}
+    else if(t.kind==='inc'){const a=fc?t.alloc[fc]:t.amt;inn+=a;title=t.note||'Income';sub=fc?`Part of ${fmt(t.amt)}`:Object.entries(t.alloc||{}).map(([k,v])=>catName(k)+' '+fmt(v)).join(' · ');amt='+'+fmt(a);cls='in';em='💵';st='--tint:var(--t-mint)'}
+    else{title=t.note||'Moved money';sub=catName(t.cat)+' → '+catName(t.to);amt=fmt(t.amt);cls='mv';em='⇄';st='--tint:var(--soft)'}
+    html+=`<button class="tx" data-tx="${esc(id)}" aria-expanded="${openTx===id}"><span class="em sm" style="${st}" aria-hidden="true">${em}</span><span><b>${esc(title)}</b><div class="sub">${esc(sub)}</div></span><span class="amt ${cls}">${esc(amt)}</span>${openTx===id?`<span class="txdel"><span role="button" tabindex="0" class="delx" data-deltx="${esc(id)}">Delete this entry</span></span>`:''}</button>`;
   }
   $('#txList').innerHTML=html||'<p class="hint">Nothing recorded for this month yet.</p>';
   $('#hSums').innerHTML=`<span>Spent ${esc(fmt(out))}</span><span style="color:var(--gd)">In ${esc(fmt(inn))}</span>`;
@@ -135,7 +140,7 @@ function renderHistory(){
 
 function renderCatEdit(){
   const ids=catIds(),used=usedCats();
-  $('#catEdit').innerHTML=ids.map(k=>`<div class="crow"><input value="${esc(S.cats[k].name)}" data-ren="${esc(k)}" maxlength="40" aria-label="Category name"><button data-del="${esc(k)}"${used.has(k)?' disabled title="Has entries"':''}>Remove</button></div>`).join('')||'<p class="hint">No categories yet.</p>';
+  $('#catEdit').innerHTML=ids.map(k=>`<div class="crow"><button type="button" class="em pick" data-pick="${esc(k)}" style="${tint(k)}" aria-expanded="${pickOpen===k}" aria-label="Change emoji and color of ${esc(S.cats[k].name)}">${ico(k)}</button><input value="${esc(S.cats[k].name)}" data-ren="${esc(k)}" maxlength="40" aria-label="Category name"><button data-del="${esc(k)}"${used.has(k)?' disabled title="Has entries"':''}>Remove</button></div>`+(pickOpen===k?`<div class="picker"><div class="emgrid">${EMOJIS.map(e=>`<button type="button" data-emo="${e}" aria-pressed="${ico(k)===e}">${e}</button>`).join('')}</div><div class="swatches">${COLORS.map(c=>`<button type="button" data-col="${c}" style="--tint:var(--t-${c})" aria-label="${c}" aria-pressed="${colOf(k)===c}"></button>`).join('')}</div></div>`:'')).join('')||'<p class="hint">No categories yet.</p>';
 }
 
 /* ---------- toast ---------- */
@@ -150,6 +155,8 @@ function route(){
   $('#payF').hidden=sub!=='out';$('#incF').hidden=sub!=='in';$('#moveF').hidden=sub!=='mv';
   [['#segOut','out'],['#segIn','in'],['#segMv','mv']].forEach(([s,k])=>{$(s).classList.toggle('on',sub===k);$(s).setAttribute('aria-selected',sub===k)});
   if(sub==='mv'){const ids=catIds();if(ids.length>1&&$('#mvTo').value===$('#mvFrom').value)$('#mvTo').value=ids[1];mvHint()}
+  document.body.dataset.view=v;
+  document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('nav a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);a.toggleAttribute('aria-current',a.dataset.v===v)});
   window.scrollTo(0,0);
@@ -160,7 +167,7 @@ window.addEventListener('hashchange',route);
 $('#payDate').value=today();$('#incDate').value=today();$('#fMon').value=thisMonth();
 
 $('#catList').addEventListener('click',async e=>{
-  if(e.target.id==='seedB'){STARTER.forEach((n,i)=>put('cats',uid()+i,{name:n,order:Date.now()+i}));return}
+  if(e.target.id==='seedB'){STARTER.forEach((c,i)=>put('cats',uid()+i,{...c,order:Date.now()+i}));return}
   if(e.target.id==='ownB'){openSheet('catS');setTimeout(()=>$('#catNew').focus(),50);return}
   const b=e.target.closest('[data-pay]');if(b){pre=b.dataset.pay;const r=document.querySelector(`input[name=pc][value="${CSS.escape(pre)}"]`);if(r)r.checked=true;location.hash='pay';setTimeout(()=>$('#payAmt').focus(),60)}
 });
@@ -231,6 +238,7 @@ function mvHint(){
 }
 ['#mvFrom','#mvTo','#mvAmt'].forEach(s=>$(s).addEventListener('input',mvHint));
 $('#openCats').addEventListener('click',()=>openSheet('catS'));
+$('#avatar').addEventListener('click',()=>openSheet('accS'));
 $('#moveF').addEventListener('submit',e=>{
   e.preventDefault();const f=$('#mvFrom').value,t=$('#mvTo').value,a=num($('#mvAmt').value);
   if(!f||!t||f===t||!(a>0)){toast('Pick two different categories and an amount.');return}
@@ -240,9 +248,14 @@ $('#moveF').addEventListener('submit',e=>{
 $('#catF').addEventListener('submit',e=>{
   e.preventDefault();const n=$('#catNew').value.trim();if(!n)return;
   const max=Math.max(0,...Object.values(S.cats).map(c=>c.order||0));
-  put('cats',uid(),{name:n,order:max+1});$('#catNew').value='';
+  put('cats',uid(),{name:n,order:max+1,icon:guessIcon(n),color:COLORS[Object.keys(S.cats).length%COLORS.length]});$('#catNew').value='';
 });
 $('#catEdit').addEventListener('change',e=>{const i=e.target.closest('[data-ren]');if(!i)return;const n=i.value.trim();const c=S.cats[i.dataset.ren];if(n&&c&&n!==c.name)put('cats',i.dataset.ren,{...c,name:n})});
+$('#catEdit').addEventListener('click',e=>{
+  const pk=e.target.closest('[data-pick]');if(pk){pickOpen=pickOpen===pk.dataset.pick?'':pk.dataset.pick;catSig='';render();return}
+  const em=e.target.closest('[data-emo]'),co=e.target.closest('[data-col]');
+  if((em||co)&&S.cats[pickOpen]){const c=S.cats[pickOpen];put('cats',pickOpen,{...c,icon:catIcon(c),color:colOf(pickOpen),...(em?{icon:em.dataset.emo}:{color:co.dataset.col})});return}
+});
 $('#catEdit').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||b.disabled)return;const id=b.dataset.del,c=S.cats[id];drop('cats',id);toast(`Removed ${c?.name||'category'}`,()=>c&&put('cats',id,c))});
 
 /* ---------- start ---------- */
@@ -257,7 +270,11 @@ let started=false;
 initInstall();
 initAuth({
   onIn(user){
-    $('#who').textContent=displayName(user);
+    const n=displayName(user),h=new Date().getHours();
+    $('#who').textContent=n;
+    $('#greet').textContent=h<12?T.morning:h<18?T.afternoon:T.evening;
+    $('#avatar').textContent=$('#accAv').textContent=(n.trim()[0]||'?').toUpperCase();
+    $('#accH').textContent=n;$('#accEmail').textContent=user.email||'';
     if(!started){started=true;start(firestoreStore(user.uid,()=>note('Could not reach your saved data. Check your connection and reopen the app.')))}
   },
   // Signed out after using the app: reload so no one's money stays on screen.

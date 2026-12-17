@@ -35,6 +35,7 @@ Needs Java 21 or newer.
 - `src/style.css`: all styles
 - `src/main.js`: app logic (ported from `original-app.html`)
 - `src/auth.js`: sign-in screen (Google, email + password, forgot password)
+- `src/look.js`: category emojis and colors (Envelopes design)
 - `src/strings.js`: all text shown to users, for Arabic later
 - `src/firebase.js`, `src/firebase-config.js`: connection to Firebase project `my-money09`
 - `src/store/local.js`: storage on this device only, one copy per signed-in person. A Firestore store with the same interface replaces it in step 4.

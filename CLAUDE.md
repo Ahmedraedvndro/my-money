@@ -26,11 +26,12 @@ I am comfortable with web apps and automation, but I'm new to Firebase and deplo
 Everything for one person lives under their user id:
 
 ```
-users/{uid}/categories/{catId}   { name, order }
+users/{uid}/categories/{catId}   { name, order, icon, color }
 users/{uid}/transactions/{txId}  { kind: "pay" | "inc" | "move", amt, cat, to, alloc, note, date, ts, bill }
 users/{uid}/bills/{billId}       { name, amt, day, cat }
 ```
 
+- `icon` = an emoji, `color` = one of mint, sand, sky, lilac, rose, teal, peach, lime (see `src/look.js`). Both optional: older categories get a guess from their name.
 - `pay` = money out of one category (`cat`), with `note` = what it was for.
 - `inc` = money in, `amt` total, `alloc` = map of categoryId → amount (must add up to `amt`), `note` = where the money came from.
 - `move` = move `amt` from `cat` to `to`.

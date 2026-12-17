@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#00a862">
+<meta name="theme-color" content="#fbfaf6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1411" media="(prefers-color-scheme: dark)">
 <meta name="description" content="Envelope budgeting in Egyptian pounds. Your own private money tracker.">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
@@ -11,11 +12,11 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="My Money">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>My money</title>
 </head>
 <body data-auth="wait">
-<div id="bootV" class="boot">My money</div>
+<div id="bootV" class="boot"><img src="/favicon.svg" alt="" width="72" height="72"></div>
 
 <section id="authV" class="authv" aria-labelledby="authTitle">
   <div class="authbox">
@@ -43,12 +44,14 @@
 
 <header>
   <div class="wrap">
-    <div class="top">My money <span class="who"><span id="who"></span><button type="button" id="signOut">Sign out</button></span></div>
-    <div class="fig" id="total">0 EGP</div>
-    <div>Left across all categories</div>
-    <div class="row" style="margin-top:10px">
-      <div>Spent this month: <b id="spentM">0 EGP</b></div>
-      <div>Came in this month: <b id="incM">0 EGP</b></div>
+    <div class="top">
+      <div class="hi"><span id="greet"></span><b id="who"></b></div>
+      <button type="button" class="av" id="avatar" aria-label="Your account"></button>
+    </div>
+    <div class="tot">
+      <small>Left across all categories</small>
+      <div class="fig" id="total">0 EGP</div>
+      <div class="m"><span>Spent this month <b id="spentM">0 EGP</b></span><span>Came in <b id="incM">0 EGP</b></span></div>
     </div>
   </div>
 </header>
@@ -58,9 +61,8 @@
 <main class="wrap">
 
 <section class="view" id="v-home">
-  <h2>Categories</h2>
-  <p class="hint">Tap a category to pay from it.</p>
-  <div class="cats" id="catList"></div>
+  <h2 class="hh">Your categories</h2>
+  <div class="grid" id="catList"></div>
   <div class="acts" id="homeActs">
     <button id="openMove">Move money</button>
     <button id="openCats">Edit categories</button>
@@ -165,6 +167,13 @@
       <input id="catNew" placeholder="New category name" maxlength="40" autocomplete="off" aria-label="New category name">
       <button>Add</button>
     </form>
+  </div>
+</div>
+<div class="sheet" id="accS" role="dialog" aria-modal="true" aria-labelledby="accH">
+  <div class="box">
+    <button class="x" data-close>Close</button>
+    <div class="acc"><span class="av big" id="accAv"></span><div><h2 id="accH"></h2><p class="hint" id="accEmail"></p></div></div>
+    <button type="button" id="signOut" class="wide">Sign out</button>
   </div>
 </div>
 <div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU">Undo</button></div>

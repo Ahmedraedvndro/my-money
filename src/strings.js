@@ -4,6 +4,9 @@ export const T = {
   appName: 'My money',
   loading: 'Loading…',
   signOut: 'Sign out',
+  morning: 'Good morning',
+  afternoon: 'Good afternoon',
+  evening: 'Good evening',
 
   // sign-in screen
   authTagline: 'Your money, split into envelopes. Private to you.',
