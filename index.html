@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#00a862">
+<title>My money</title>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="top">My money <span id="mode">Loading…</span></div>
+    <div class="fig" id="total">0 EGP</div>
+    <div>Left across all categories</div>
+    <div class="row" style="margin-top:10px">
+      <div>Spent this month: <b id="spentM">0 EGP</b></div>
+      <div>Came in this month: <b id="incM">0 EGP</b></div>
+    </div>
+  </div>
+</header>
+<div id="note"><div class="wrap" id="noteT"></div></div>
+
+<main class="wrap">
+
+<section class="view" id="v-home">
+  <h2>Categories</h2>
+  <p class="hint">Tap a category to pay from it.</p>
+  <div class="cats" id="catList"></div>
+  <div class="acts" id="homeActs">
+    <button id="openMove">Move money</button>
+    <button id="openCats">Edit categories</button>
+  </div>
+</section>
+
+<section class="view" id="v-pay">
+  <div class="seg" role="tablist">
+    <a href="#pay" id="segOut" role="tab">− Money out</a>
+    <a href="#income" id="segIn" class="in" role="tab">+ Money in</a>
+    <a href="#move" id="segMv" role="tab">⇄ Move</a>
+  </div>
+  <form id="payF" novalidate>
+    <h2>Money out</h2>
+    <p class="hint">A payment you made.</p>
+    <span class="lbl">Category</span>
+    <div class="chips" id="payCats"></div>
+    <label class="lbl" for="payAmt">Amount (EGP)</label>
+    <input id="payAmt" inputmode="decimal" placeholder="0" autocomplete="off">
+    <p class="hint" id="payHint"></p>
+    <label class="lbl" for="payNote">What did you pay for?</label>
+    <input id="payNote" placeholder="e.g. Groceries, Uber to work, electricity" maxlength="140" autocomplete="off">
+    <label class="lbl" for="payDate">Date</label>
+    <input id="payDate" type="date">
+    <button class="primary" id="paySave">Save payment</button>
+  </form>
+
+<form id="moveF" novalidate hidden>
+    <h2>Move money</h2>
+    <p class="hint">Take money out of one category and put it in another.</p>
+    <label class="lbl" for="mvFrom">Take from</label><select id="mvFrom"></select>
+    <label class="lbl" for="mvAmt">Amount (EGP)</label><input id="mvAmt" inputmode="decimal" placeholder="0" autocomplete="off">
+    <label class="lbl" for="mvTo">Put into</label><select id="mvTo"></select>
+    <p class="hint" id="mvHint"></p>
+    <label class="lbl" for="mvNote">Note (optional)</label><input id="mvNote" placeholder="e.g. Cover extra food this month" maxlength="140" autocomplete="off">
+    <button class="primary">Move money</button>
+  </form>
+  <form id="incF" novalidate hidden>
+    <h2>Money in</h2>
+    <p class="hint">Money you received, split into your categories.</p>
+    <label class="lbl" for="incAmt">Amount (EGP)</label>
+    <input id="incAmt" inputmode="decimal" placeholder="0" autocomplete="off">
+    <label class="lbl" for="incNote">Where did this money come from?</label>
+    <input id="incNote" placeholder="e.g. Salary from work, gift from dad, sold my old phone" maxlength="140" autocomplete="off">
+    <label class="lbl" for="incDate">Date</label>
+    <input id="incDate" type="date">
+    <span class="lbl">Split into categories</span>
+    <div class="alloc" id="allocList"></div>
+    <div class="rem"><span id="remT">Left to split: 0 EGP</span><span><button type="button" id="evenB">Split rest evenly</button></span></div>
+    <button class="primary" id="incSave">Save income</button>
+  </form>
+</section>
+
+<section class="view" id="v-bills">
+  <h2>Bills</h2>
+  <p class="hint" id="billSum"></p>
+  <div id="billList"></div>
+  <details class="add" id="billAdd">
+    <summary>Add a monthly bill</summary>
+    <form id="billF" novalidate>
+      <label class="lbl" for="billName">Name</label>
+      <input id="billName" placeholder="e.g. Internet, phone, rent" maxlength="60" autocomplete="off">
+      <div class="two">
+        <div><label class="lbl" for="billAmt">Amount (EGP)</label><input id="billAmt" inputmode="decimal" placeholder="0" autocomplete="off"></div>
+        <div><label class="lbl" for="billDay">Due day of month</label><input id="billDay" inputmode="numeric" placeholder="1–31" autocomplete="off"></div>
+      </div>
+      <label class="lbl" for="billCat">Pay from category</label>
+      <select id="billCat"></select>
+      <button class="primary" id="billSave">Save bill</button>
+    </form>
+  </details>
+</section>
+
+<section class="view" id="v-history">
+  <h2>History</h2>
+  <div class="filters">
+    <div><label class="lbl" for="fCat">Category</label><select id="fCat"></select></div>
+    <div><label class="lbl" for="fMon">Month</label><input id="fMon" type="month"></div>
+  </div>
+  <div class="sums" id="hSums"></div>
+  <div id="txList"></div>
+</section>
+
+</main>
+
+<nav>
+  <div class="wrap">
+    <a href="#home" data-v="home"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/></svg>Home</a>
+    <a href="#pay" data-v="pay" class="pay"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Add</a>
+    <a href="#bills" data-v="bills"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M8 3v4M16 3v4M4 10h16"/></svg>Bills</a>
+    <a href="#history" data-v="history"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>History</a>
+  </div>
+</nav>
+
+<div class="sheet" id="catS" role="dialog" aria-modal="true" aria-labelledby="catH">
+  <div class="box">
+    <button class="x" data-close>Close</button>
+    <h2 id="catH">Edit categories</h2>
+    <p class="hint">Rename by typing. A category can be removed once nothing has been recorded in it.</p>
+    <div id="catEdit"></div>
+    <form id="catF" class="crow" novalidate style="margin-top:18px">
+      <input id="catNew" placeholder="New category name" maxlength="40" autocomplete="off" aria-label="New category name">
+      <button>Add</button>
+    </form>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"><span id="toastT"></span><button id="toastU">Undo</button></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
