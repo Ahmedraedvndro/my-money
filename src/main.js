@@ -5,6 +5,7 @@ import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/700.css';
 import './style.css';
 import { localStore } from './store/local.js';
+import { initAuth, displayName } from './auth.js';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -245,9 +246,18 @@ $('#catEdit').addEventListener('click',e=>{const b=e.target.closest('[data-del]'
 
 /* ---------- start ---------- */
 route();render();
-const slow=setTimeout(()=>{if(!(loaded.cats&&loaded.tx&&loaded.bills))note('Still loading your data…')},10000);
-function start(s,label){
-  store=s;$('#mode').textContent=label;
+let slow=null;
+function start(s){
+  store=s;
+  slow=setTimeout(()=>{if(!(loaded.cats&&loaded.tx&&loaded.bills))note('Still loading your data…')},10000);
   ['cats','tx','bills'].forEach(c=>store.sub(c,o=>{S[c]=o;loaded[c]=true;if(loaded.cats&&loaded.tx&&loaded.bills){clearTimeout(slow);if($('#noteT').textContent==='Still loading your data…')note('')}render()}));
 }
-start(localStore(),'This device only');
+let started=false;
+initAuth({
+  onIn(user){
+    $('#who').textContent=displayName(user);
+    if(!started){started=true;start(localStore(user.uid))}
+  },
+  // Signed out after using the app: reload so no one's money stays on screen.
+  onOut(){if(started)location.reload()}
+});

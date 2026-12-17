@@ -3,9 +3,9 @@
 //   set(collection, id, value) -> Promise
 //   del(collection, id)        -> Promise
 // Collections: 'cats', 'tx', 'bills'
-const KEY = 'mymoney-v1';
-
-export function localStore() {
+// One saved copy per signed-in person, so two people on one phone never mix.
+export function localStore(uid) {
+  const KEY = 'mymoney-v1-' + uid;
   let data = { cats: {}, tx: {}, bills: {} };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));

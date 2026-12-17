@@ -7,10 +7,21 @@ Family envelope-budgeting app in EGP. See `CLAUDE.md` for the full plan.
 npm install
 npm run dev
 ```
-Then open the address it prints (usually http://localhost:5173). `--host` is on, so you can also open the "Network" address on your phone when it is on the same Wi-Fi.
+Then open http://localhost:5173. This uses the **real** Firebase project (real accounts).
+
+Sign-in only works on `localhost` until the app is deployed: the phone "Network" address is not on Firebase's allowed list.
+
+### Test mode (fake accounts, nothing touches the real project)
+```
+npm run dev:test
+```
+Starts the Firebase emulators and the app. Open the "Local" address Vite prints, and see the fake accounts at http://localhost:4000. Needs Java installed.
 
 ## Layout
 - `index.html`: page markup
 - `src/style.css`: all styles
 - `src/main.js`: app logic (ported from `original-app.html`)
-- `src/store/local.js`: storage on this device only. A Firestore store with the same interface replaces it in step 4.
+- `src/auth.js`: sign-in screen (Google, email + password, forgot password)
+- `src/strings.js`: all text shown to users, for Arabic later
+- `src/firebase.js`, `src/firebase-config.js`: connection to Firebase project `my-money09`
+- `src/store/local.js`: storage on this device only, one copy per signed-in person. A Firestore store with the same interface replaces it in step 4.
