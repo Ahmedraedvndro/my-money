@@ -5,13 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host",
-    "dev:test": "firebase emulators:exec --ui \"vite --host --mode emulators\"",
-    "emulators": "firebase emulators:start",
+    "dev:test": "npx -y firebase-tools@16 emulators:exec --ui \"vite --host --mode emulators\"",
+    "emulators": "npx -y firebase-tools@16 emulators:start",
     "build": "vite build",
     "preview": "vite preview --host"
   },
   "devDependencies": {
-    "firebase-tools": "^16.0.0",
     "vite": "^8.4.4"
   },
   "dependencies": {

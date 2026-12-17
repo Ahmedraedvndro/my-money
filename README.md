@@ -15,7 +15,7 @@ Sign-in only works on `localhost` until the app is deployed: the phone "Network"
 ```
 npm run dev:test
 ```
-Starts the Firebase emulators and the app. Open the "Local" address Vite prints, and see the fake accounts at http://localhost:4000. Needs Java installed.
+Starts the Firebase emulators and the app. Open the "Local" address Vite prints, and see the fake accounts at http://localhost:4000. Needs Java installed. The first run downloads the Firebase command-line tool (it is not part of `npm install`, to keep that small).
 
 ## Layout
 - `index.html`: page markup
