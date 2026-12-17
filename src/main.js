@@ -4,7 +4,7 @@ import '@fontsource/inter/600.css';
 import '@fontsource/space-grotesk/500.css';
 import '@fontsource/space-grotesk/700.css';
 import './style.css';
-import { localStore } from './store/local.js';
+import { firestoreStore } from './store/firestore.js';
 import { initAuth, displayName } from './auth.js';
 
 const $=s=>document.querySelector(s);
@@ -256,7 +256,7 @@ let started=false;
 initAuth({
   onIn(user){
     $('#who').textContent=displayName(user);
-    if(!started){started=true;start(localStore(user.uid))}
+    if(!started){started=true;start(firestoreStore(user.uid,()=>note('Could not reach your saved data. Check your connection and reopen the app.')))}
   },
   // Signed out after using the app: reload so no one's money stays on screen.
   onOut(){if(started)location.reload()}
