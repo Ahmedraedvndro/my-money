@@ -36,6 +36,31 @@ export const T = {
   installIOS: '<b>Install My Money:</b> tap the Share button <span aria-hidden="true">⬆︎</span> at the bottom of Safari, then <b>Add to Home Screen</b>.',
   installMenu: '<b>Install My Money:</b> open this page in Chrome, tap the menu <span aria-hidden="true">⋮</span>, then <b>Install app</b> or <b>Add to Home screen</b>.',
 
+  // automatic payments from bank SMS
+  capTitle: 'Automatic payments from bank SMS',
+  capOff: 'Off. Your iPhone can send your bank’s text messages to this app, so payments appear by themselves. One-time codes (OTP) are never sent.',
+  capOn: 'On. Use the link and key below in the iPhone Shortcuts automation. Anyone with both could add messages to your To sort list (never read anything), so keep them to yourself.',
+  capTurnOn: 'Turn on',
+  capTurnOff: 'Turn off',
+  capCopyLink: 'Copy link',
+  capCopyKey: 'Copy secret key',
+  capNewKey: 'Make a new key',
+  capCopied: 'Copied',
+  capNewKeyDone: 'New key made. Paste it into your iPhone shortcut; the old one stops working.',
+  toSort: 'To sort',
+  toSortHint: 'From your bank messages. Tap a category: next time this shop is filed automatically.',
+  splitIn: 'Split into categories',
+  addByHand: 'Add by hand',
+  notPayment: 'Not a payment',
+  showMessage: 'Message',
+  unreadable: 'Couldn’t read the amount in this message.',
+  foreign: 'This one is in {cur}. Add it by hand in EGP.',
+  autoOne: 'Added automatically: {amt} {shop} → {cat}',
+  autoMany: 'Added {n} payments from your bank messages automatically',
+  filed: 'Filed {amt} under {cat}. {shop} will be automatic next time.',
+  bankPayment: 'Bank payment',
+  bankIncome: 'Money in',
+
   // sign-in errors
   errors: {
     'auth/invalid-email': 'That email address doesn’t look right.',

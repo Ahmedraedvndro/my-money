@@ -9,6 +9,7 @@ import { initAuth, displayName } from './auth.js';
 import { initInstall } from './install.js';
 import { T } from './strings.js';
 import { COLORS, EMOJIS, STARTER, catIcon, catColor, guessIcon } from './look.js';
+import { captureLink, newKey, readItem } from './capture.js';
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -22,8 +23,8 @@ const fmt=n=>r2(n).toLocaleString('en-US',{maximumFractionDigits:2})+' EGP';
 const niceDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'})};
 const fmtN=n=>r2(n).toLocaleString('en-US',{maximumFractionDigits:2});
 
-const S={cats:{},tx:{},bills:{}};
-const loaded={cats:false,tx:false,bills:false};
+const S={cats:{},tx:{},bills:{},merch:{},settings:{},inbox:{}};
+const loaded={cats:false,tx:false,bills:false,merch:false,settings:false,inbox:false};
 let store=null;
 
 /* ---------- storage ---------- */
@@ -88,7 +89,7 @@ function render(){
   ids.forEach(k=>{const e=document.getElementById('ab-'+k);if(e)e.textContent='Now '+fmt(bal[k])});
   const cur=document.querySelector('input[name=pc]:checked')?.value||pre;
   $('#payCats').innerHTML=ids.length?ids.map(k=>`<label class="chip" style="${tint(k)}"><input type="radio" name="pc" value="${esc(k)}"${k===cur?' checked':''}><span><i aria-hidden="true">${ico(k)}</i><span>${esc(S.cats[k].name)}<small>${esc(fmt(bal[k]))}</small></span></span></label>`).join(''):'<p class="hint">Make categories on Home first.</p>';
-  payHint();remCalc();renderBills(bal);renderHistory();
+  payHint();remCalc();renderBills(bal);renderHistory();renderInbox();renderCap();autoFile();
   const used=usedCats();document.querySelectorAll('#catEdit [data-del]').forEach(b=>b.disabled=used.has(b.dataset.del));
 }
 let pre='';
@@ -156,6 +157,7 @@ function route(){
   [['#segOut','out'],['#segIn','in'],['#segMv','mv']].forEach(([s,k])=>{$(s).classList.toggle('on',sub===k);$(s).setAttribute('aria-selected',sub===k)});
   if(sub==='mv'){const ids=catIds();if(ids.length>1&&$('#mvTo').value===$('#mvFrom').value)$('#mvTo').value=ids[1];mvHint()}
   document.body.dataset.view=v;
+  if(v!=='pay')pendingIx=null;
   document.querySelectorAll('.sheet.on').forEach(x=>x.classList.remove('on'));
   document.querySelectorAll('.view').forEach(s=>s.classList.toggle('on',s.id==='v-'+v));
   document.querySelectorAll('nav a').forEach(a=>{a.classList.toggle('on',a.dataset.v===v);a.toggleAttribute('aria-current',a.dataset.v===v)});
@@ -181,6 +183,7 @@ $('#payF').addEventListener('submit',e=>{
   const id=uid(),t={kind:'pay',cat:k,amt:a,note:$('#payNote').value.trim(),date:$('#payDate').value||today(),ts:new Date().toISOString()};
   put('tx',id,t);
   $('#payAmt').value='';$('#payNote').value='';$('#payDate').value=today();payHint();
+  doneIx('out');
   toast(`Paid ${fmt(a)} from ${catName(k)}`,()=>drop('tx',id));
 });
 
@@ -198,6 +201,7 @@ $('#incF').addEventListener('submit',e=>{
   const a=num($('#incAmt').value),id=uid();
   put('tx',id,{kind:'inc',amt:a,alloc,note:$('#incNote').value.trim(),date:$('#incDate').value||today(),ts:new Date().toISOString()});
   $('#incAmt').value='';$('#incNote').value='';$('#incDate').value=today();document.querySelectorAll('#allocList input').forEach(i=>i.value='');remCalc();
+  doneIx('in');
   toast(`Added ${fmt(a)}`,()=>drop('tx',id));
 });
 
@@ -258,6 +262,104 @@ $('#catEdit').addEventListener('click',e=>{
 });
 $('#catEdit').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b||b.disabled)return;const id=b.dataset.del,c=S.cats[id];drop('cats',id);toast(`Removed ${c?.name||'category'}`,()=>c&&put('cats',id,c))});
 
+/* ---------- automatic payments from bank SMS ---------- */
+const tpl=(s,o)=>s.replace(/\{(\w+)\}/g,(_,k)=>o[k]??'');
+let me='',pendingIx=null;   // pendingIx: {id, dir} a message being added by hand / split
+const handled=new Set();    // messages already filed or thrown away on this device
+const restore=(id,it)=>put('inbox',id,{...it,hold:true}); // back to "To sort", never auto-filed again
+function payFrom(r,cat){return{kind:'pay',cat,amt:r.amt,note:r.merchant||T.bankPayment,date:r.date||today(),ts:new Date().toISOString()}}
+
+// Throw away one-time codes; file payments at shops we already know.
+function autoFile(){
+  if(!(loaded.cats&&loaded.tx&&loaded.merch&&loaded.inbox))return;
+  const done=[];
+  for(const [id,it] of Object.entries(S.inbox)){
+    if(handled.has(id))continue;
+    const r=readItem(it);
+    if(r.otp){handled.add(id);drop('inbox',id);continue}
+    if(S.tx['sms-'+id]){handled.add(id);drop('inbox',id);continue} // filed on another phone
+    if(it.hold||!r.usable||r.dir!=='out'||!r.key)continue;
+    const m=S.merch[r.key];if(!m||!S.cats[m.cat])continue;
+    handled.add(id);
+    const t=payFrom(r,m.cat);put('tx','sms-'+id,t);drop('inbox',id);done.push([id,it,t]);
+  }
+  if(done.length===1){const [id,it,t]=done[0];toast(tpl(T.autoOne,{amt:fmt(t.amt),shop:t.note,cat:catName(t.cat)}),()=>{drop('tx','sms-'+id);restore(id,it)})}
+  else if(done.length>1)toast(tpl(T.autoMany,{n:done.length}),()=>done.forEach(([id,it])=>{drop('tx','sms-'+id);restore(id,it)}));
+}
+
+function renderInbox(){
+  const ids=catIds();
+  const list=Object.entries(S.inbox).filter(([id,it])=>it.hold||!handled.has(id))
+    .map(([id,it])=>[id,it,readItem(it)]).filter(([,,r])=>!r.otp)
+    .sort((a,b)=>(b[1].at?.seconds||0)-(a[1].at?.seconds||0));
+  $('#inbox').hidden=!list.length;
+  if(!list.length)return;
+  $('#inboxH').textContent=`${T.toSort} (${list.length})`;$('#inboxHint').textContent=T.toSortHint;
+  $('#inboxList').innerHTML=list.map(([id,it,r])=>{
+    let head,body;
+    if(r.usable&&r.dir==='out'){
+      head=fmt(r.amt)+(r.merchant?' · '+r.merchant:'');
+      body=ids.length?`<div class="ixcats">${ids.map(k=>`<button type="button" data-ixcat="${esc(k)}" style="${tint(k)}"><span aria-hidden="true">${ico(k)}</span>${esc(S.cats[k].name)}</button>`).join('')}</div>`:'<p class="hint">Make categories first.</p>';
+    }else if(r.usable){
+      head='+'+fmt(r.amt)+(r.merchant?' · '+r.merchant:'');
+      body=`<button type="button" class="dark" data-ixin>${esc(T.splitIn)}</button>`;
+    }else{
+      head=r.amt>0&&r.cur&&r.cur!=='EGP'?tpl(T.foreign,{cur:r.cur}):T.unreadable;
+      body=`<button type="button" data-ixhand>${esc(T.addByHand)}</button>`;
+    }
+    return `<div class="ibx" data-ix="${esc(id)}"><div class="ixtop"><span class="em sm" aria-hidden="true">${r.usable&&r.dir==='in'?'💵':'🧾'}</span><div><b>${esc(head)}</b><small>${esc(r.date?niceDate(r.date):'')}</small></div><button type="button" class="ixno" data-ixno aria-label="${esc(T.notPayment)}" title="${esc(T.notPayment)}">✕</button></div>${body}<details><summary>${esc(T.showMessage)}</summary><p>${esc(it.text)}</p></details></div>`;
+  }).join('');
+}
+
+$('#inboxList').addEventListener('click',e=>{
+  const row=e.target.closest('[data-ix]');if(!row)return;
+  const id=row.dataset.ix,it=S.inbox[id];if(!it)return;
+  const r=readItem(it);
+  const c=e.target.closest('[data-ixcat]');
+  if(c){
+    const cat=c.dataset.ixcat,t=payFrom(r,cat),prev=r.key?S.merch[r.key]:null;
+    handled.add(id);put('tx','sms-'+id,t);drop('inbox',id);
+    if(r.key)put('merch',r.key,{name:r.merchant,cat});
+    toast(tpl(T.filed,{amt:fmt(t.amt),cat:catName(cat),shop:r.merchant||T.bankPayment}),()=>{
+      drop('tx','sms-'+id);restore(id,it);
+      if(r.key){if(prev)put('merch',r.key,prev);else drop('merch',r.key)}
+    });
+    return;
+  }
+  if(e.target.closest('[data-ixno]')){handled.add(id);drop('inbox',id);toast(T.notPayment,()=>restore(id,it));return}
+  if(e.target.closest('[data-ixin]')){
+    location.hash='income';pendingIx={id,dir:'in'};
+    $('#incAmt').value=r.amt;$('#incNote').value=r.merchant||T.bankIncome;$('#incDate').value=r.date||today();remCalc();
+    return;
+  }
+  if(e.target.closest('[data-ixhand]')){
+    location.hash='pay';pendingIx={id,dir:'out'};
+    $('#payNote').value=r.merchant||'';$('#payDate').value=r.date||today();setTimeout(()=>$('#payAmt').focus(),60);
+  }
+});
+// The message was added by hand or split: it is done.
+function doneIx(dir){if(pendingIx&&pendingIx.dir===dir){handled.add(pendingIx.id);drop('inbox',pendingIx.id)}pendingIx=null}
+
+function renderCap(){
+  const key=S.settings.capture?.key,on=!!key;
+  $('#capH').textContent=T.capTitle;$('#capState').textContent=on?T.capOn:T.capOff;
+  if($('#capBtns').dataset.on===String(on))return;
+  $('#capBtns').dataset.on=String(on);
+  $('#capBtns').innerHTML=on
+    ?`<button type="button" class="dark" data-cap="link">${T.capCopyLink}</button><button type="button" class="dark" data-cap="key">${T.capCopyKey}</button><button type="button" data-cap="new">${T.capNewKey}</button><button type="button" data-cap="off">${T.capTurnOff}</button>`
+    :`<button type="button" class="dark" data-cap="on">${T.capTurnOn}</button>`;
+}
+async function copy(text){try{await navigator.clipboard.writeText(text);toast(T.capCopied)}catch(e){window.prompt(T.capCopied,text)}}
+$('#capBtns').addEventListener('click',e=>{
+  const b=e.target.closest('[data-cap]');if(!b||!me)return;
+  const a=b.dataset.cap,key=S.settings.capture?.key;
+  if(a==='on')put('settings','capture',{key:newKey()});
+  else if(a==='off')drop('settings','capture');
+  else if(a==='new'){put('settings','capture',{key:newKey()});toast(T.capNewKeyDone)}
+  else if(a==='link')copy(captureLink(me));
+  else if(a==='key'&&key)copy(key);
+});
+
 /* ---------- start ---------- */
 route();render();
 let slow=null;
@@ -265,6 +367,7 @@ function start(s){
   store=s;
   slow=setTimeout(()=>{if(!(loaded.cats&&loaded.tx&&loaded.bills))note('Still loading your data…')},10000);
   ['cats','tx','bills'].forEach(c=>store.sub(c,o=>{S[c]=o;loaded[c]=true;if(loaded.cats&&loaded.tx&&loaded.bills){clearTimeout(slow);if($('#noteT').textContent==='Still loading your data…')note('')}render()}));
+  ['merch','settings','inbox'].forEach(c=>store.sub(c,o=>{S[c]=o;loaded[c]=true;render()}));
 }
 let started=false;
 initInstall();
@@ -275,6 +378,7 @@ initAuth({
     $('#greet').textContent=h<12?T.morning:h<18?T.afternoon:T.evening;
     $('#avatar').textContent=$('#accAv').textContent=(n.trim()[0]||'?').toUpperCase();
     $('#accH').textContent=n;$('#accEmail').textContent=user.email||'';
+    me=user.uid;
     if(!started){started=true;start(firestoreStore(user.uid,()=>note('Could not reach your saved data. Check your connection and reopen the app.')))}
   },
   // Signed out after using the app: reload so no one's money stays on screen.

@@ -61,6 +61,11 @@
 <main class="wrap">
 
 <section class="view" id="v-home">
+  <section id="inbox" class="inbox" hidden aria-labelledby="inboxH">
+    <h2 class="hh" id="inboxH"></h2>
+    <p class="hint" id="inboxHint"></p>
+    <div id="inboxList"></div>
+  </section>
   <h2 class="hh">Your categories</h2>
   <div class="grid" id="catList"></div>
   <div class="acts" id="homeActs">
@@ -173,6 +178,11 @@
   <div class="box">
     <button class="x" data-close>Close</button>
     <div class="acc"><span class="av big" id="accAv"></span><div><h2 id="accH"></h2><p class="hint" id="accEmail"></p></div></div>
+    <section class="cap" aria-labelledby="capH">
+      <h3 id="capH"></h3>
+      <p class="hint" id="capState"></p>
+      <div class="capb" id="capBtns"></div>
+    </section>
     <button type="button" id="signOut" class="wide">Sign out</button>
   </div>
 </div>

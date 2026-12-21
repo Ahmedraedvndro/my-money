@@ -66,3 +66,50 @@ test('nobody can list all users or write outside their own folder', async () => 
   await assertFails(setDoc(doc(ahmed(), 'other/thing'), { x: 1 }));
   await assertFails(getDocs(collection(ahmed(), 'other')));
 });
+
+// ---------- automatic bank SMS: users/{uid}/inbox ----------
+const KEY = 'k'.repeat(20) + 'secretsecretsecret';
+async function withKey() {
+  await env.withSecurityRulesDisabled(async ctx => {
+    await setDoc(doc(ctx.firestore(), 'users/mom/settings/capture'), { key: KEY });
+  });
+}
+const msg = (extra = {}) => ({ text: 'Your card was charged EGP 50 at SHOP', key: KEY, ...extra });
+
+test('new collections (merchants, settings, inbox) work for the owner only', async () => {
+  for (const col of ['merchants', 'settings', 'inbox']) {
+    await assertSucceeds(setDoc(doc(mom(), `users/mom/${col}/x`), { a: 1 }));
+    await assertSucceeds(getDoc(doc(mom(), `users/mom/${col}/x`)));
+    await assertFails(getDoc(doc(ahmed(), `users/mom/${col}/x`)));
+    await assertFails(setDoc(doc(ahmed(), `users/mom/${col}/y`), { a: 1 }));
+  }
+});
+
+test('the phone (not signed in) can add a message with the right key', async () => {
+  await withKey();
+  await assertSucceeds(setDoc(doc(nobody(), 'users/mom/inbox/m1'), msg()));
+});
+
+test('a message with a wrong or missing key is refused', async () => {
+  await withKey();
+  await assertFails(setDoc(doc(nobody(), 'users/mom/inbox/m2'), msg({ key: 'x'.repeat(40) })));
+  await assertFails(setDoc(doc(nobody(), 'users/mom/inbox/m3'), { text: 'hi' }));
+  await assertFails(setDoc(doc(ahmed(), 'users/mom/inbox/m4'), msg({ key: 'x'.repeat(40) })));
+});
+
+test('nothing can be added before the feature is turned on', async () => {
+  await assertFails(setDoc(doc(nobody(), 'users/mom/inbox/m5'), msg()));
+});
+
+test('even with the key: no reading, changing, deleting or extra fields', async () => {
+  await withKey();
+  await assertSucceeds(setDoc(doc(nobody(), 'users/mom/inbox/m6'), msg()));
+  await assertFails(getDoc(doc(nobody(), 'users/mom/inbox/m6')));
+  await assertFails(getDocs(collection(nobody(), 'users/mom/inbox')));
+  await assertFails(setDoc(doc(nobody(), 'users/mom/inbox/m6'), msg({ text: 'changed' })));
+  await assertFails(deleteDoc(doc(nobody(), 'users/mom/inbox/m6')));
+  await assertFails(setDoc(doc(nobody(), 'users/mom/inbox/m7'), msg({ extra: 'x' })));
+  await assertFails(setDoc(doc(nobody(), 'users/mom/inbox/m8'), msg({ text: 'x'.repeat(1001) })));
+  await assertFails(getDoc(doc(nobody(), 'users/mom/settings/capture')));
+  await assertFails(setDoc(doc(nobody(), 'users/mom/transactions/t9'), { kind: 'pay', key: KEY }));
+});

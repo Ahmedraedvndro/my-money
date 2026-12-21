@@ -6,10 +6,16 @@
 //   cats  -> users/{uid}/categories
 //   tx    -> users/{uid}/transactions
 //   bills -> users/{uid}/bills
+//   merch -> users/{uid}/merchants   (remembered shop -> category)
+//   settings -> users/{uid}/settings (e.g. 'capture' holds the SMS secret key)
+//   inbox -> users/{uid}/inbox       (bank messages waiting to be filed)
 import { collection, doc, onSnapshot, setDoc, deleteDoc } from 'firebase/firestore';
 import { db } from '../firebase.js';
 
-const NAMES = { cats: 'categories', tx: 'transactions', bills: 'bills' };
+const NAMES = {
+  cats: 'categories', tx: 'transactions', bills: 'bills',
+  merch: 'merchants', settings: 'settings', inbox: 'inbox',
+};
 
 export function firestoreStore(uid, onError) {
   const col = c => collection(db, 'users', uid, NAMES[c]);

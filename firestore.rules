@@ -1,14 +1,31 @@
 rules_version = '2';
 
-// Each person can read and write only their own data:
-//   users/{their uid}/categories, transactions, bills
+// Each person can read and write only their own data under users/{their uid}.
 // Everything else is denied, including other people's data.
+//
+// One narrow exception, for the automatic bank-SMS feature: the iPhone automation
+// cannot sign in, so it may ADD a message to users/{uid}/inbox if the message
+// carries that person's secret key (stored in users/{uid}/settings/capture).
+// It cannot read, change or delete anything. Only the owner reads the inbox.
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{userId}/{collection}/{docId} {
       allow read, write: if request.auth != null
         && request.auth.uid == userId
-        && collection in ['categories', 'transactions', 'bills'];
+        && collection in ['categories', 'transactions', 'bills', 'merchants', 'settings', 'inbox'];
+    }
+
+    match /users/{userId}/inbox/{itemId} {
+      allow create: if validMessage(request.resource.data)
+        && exists(/databases/$(database)/documents/users/$(userId)/settings/capture)
+        && request.resource.data.key == get(/databases/$(database)/documents/users/$(userId)/settings/capture).data.key;
+    }
+
+    function validMessage(d) {
+      return d.keys().hasOnly(['text', 'key', 'at'])
+        && d.text is string && d.text.size() > 0 && d.text.size() <= 1000
+        && d.key is string && d.key.size() >= 32
+        && (!('at' in d) || d.at is timestamp);
     }
   }
 }
